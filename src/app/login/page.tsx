@@ -1,18 +1,19 @@
 "use client";
 
-import { Suspense, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { ShopAnnouncement } from "@/components/sections/shop/shop-announcement";
 import { EyeIcon, EyeOffIcon } from "@/components/ui/icons";
+import { PageLoader } from "@/components/ui/page-loader";
 import { useStore } from "@/context/store-context";
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectTo = searchParams.get("redirect") || "/shop";
-  const { login, register } = useStore();
+  const { user, authLoading, login, register, logout } = useStore();
 
   const [mode, setMode] = useState<"login" | "register">("login");
   const [name, setName] = useState("");
@@ -22,17 +23,33 @@ function LoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  useEffect(() => {
+    if (!authLoading && user) {
+      router.replace(redirectTo);
+    }
+  }, [authLoading, user, redirectTo, router]);
+
+  if (authLoading || user) {
+    return <PageLoader label="Redirecting..." />;
+  }
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
     setSubmitting(true);
     try {
-      if (mode === "login") {
-        await login(email, password);
-      } else {
-        await register(name, email, password);
+      const signedInUser =
+        mode === "login"
+          ? await login(email, password)
+          : await register(name, email, password);
+
+      if (signedInUser.role === "admin") {
+        await logout();
+        setError("Admin accounts must sign in through the Admin Portal.");
+        return;
       }
-      router.push(redirectTo);
+
+      router.replace(redirectTo);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Authentication failed");
     } finally {

@@ -1,3 +1,5 @@
+"use client";
+
 import type { Product } from "@/types/catalog";
 import Link from "next/link";
 import { formatPrice } from "@/data/catalog";
@@ -26,6 +28,11 @@ export function ProductCard({ product }: { product: Product }) {
             </span>
           )}
           <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+            }}
             className="absolute right-3 top-2.5 z-10 grid size-[27px] place-items-center rounded-full border-0 bg-[#f7f5ef]/80 text-[17px] leading-none"
             aria-label={`Save ${product.name} to favorites`}
           >

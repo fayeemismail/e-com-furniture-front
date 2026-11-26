@@ -178,4 +178,8 @@ export const orderApi = {
     const res = await apiFetch<{ ok: boolean; data: Order[] }>("/orders");
     return res.data;
   },
+  getById: async (id: string) => {
+    const res = await apiFetch<{ ok: boolean; data: Order }>(`/orders/${encodeURIComponent(id)}`);
+    return res.data;
+  },
 };

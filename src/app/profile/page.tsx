@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { ShopAnnouncement } from "@/components/sections/shop/shop-announcement";
+import { OrderStatusBadge } from "@/components/orders/order-status-badge";
 import { useStore } from "@/context/store-context";
 import { orderApi } from "@/lib/api";
 import { formatPrice } from "@/data/catalog";
@@ -94,9 +95,7 @@ export default function ProfilePage() {
                             day: "numeric",
                           })}
                         </span>
-                        <span className="uppercase tracking-[1px] text-[#77736b]">
-                          {order.status}
-                        </span>
+                        <OrderStatusBadge status={order.status} />
                         <span>{formatPrice(order.total)}</span>
                       </div>
 
@@ -111,17 +110,25 @@ export default function ProfilePage() {
                         ))}
                       </ul>
 
-                      <div className="flex flex-wrap justify-between gap-2 border-t border-[#e6e2d9] pt-3 text-[11px] text-[#77736b]">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#e6e2d9] pt-3 text-[11px] text-[#77736b]">
                         <span>
                           Ship to: {order.shippingAddress.fullName}, {order.shippingAddress.line1},{" "}
                           {order.shippingAddress.city}
                         </span>
-                        <span>
-                          Shipping:{" "}
-                          {order.shippingFee === 0
-                            ? "Complimentary"
-                            : formatPrice(order.shippingFee)}
-                        </span>
+                        <div className="flex items-center gap-4">
+                          <span>
+                            Shipping:{" "}
+                            {order.shippingFee === 0
+                              ? "Complimentary"
+                              : formatPrice(order.shippingFee)}
+                          </span>
+                          <Link
+                            href={`/orders/${order._id}`}
+                            className="text-[#29281f] underline hover:text-[#53664e]"
+                          >
+                            View details
+                          </Link>
+                        </div>
                       </div>
                     </div>
                   ))}

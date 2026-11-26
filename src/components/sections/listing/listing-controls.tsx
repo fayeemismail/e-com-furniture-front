@@ -1,5 +1,6 @@
 "use client";
 
+import { useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -45,6 +46,7 @@ export function ListingControls({
   maxPrice,
 }: ListingControlsProps) {
   const router = useRouter();
+  const [isPending, startTransition] = useTransition();
 
   const currentPriceValue =
     minPrice || maxPrice ? `${minPrice ?? "0"}-${maxPrice ?? ""}` : "";
@@ -66,7 +68,9 @@ export function ListingControls({
     }
 
     const qs = next.toString();
-    router.push(qs ? `/shop?${qs}` : "/shop");
+    startTransition(() => {
+      router.push(qs ? `/shop?${qs}` : "/shop");
+    });
   }
 
   function handlePriceChange(value: string) {
@@ -138,6 +142,9 @@ export function ListingControls({
           ))}
         </select>
       </div>
+      {isPending && (
+        <p className="mt-2 text-[10px] text-[#77736b]">Updating...</p>
+      )}
     </section>
   );
 }

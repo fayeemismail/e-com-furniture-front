@@ -9,6 +9,19 @@ import { ShopAnnouncement } from "@/components/sections/shop/shop-announcement";
 import { useStore } from "@/context/store-context";
 import { orderApi } from "@/lib/api";
 import { formatPrice } from "@/data/catalog";
+import type { Order } from "@/types/catalog";
+
+const COUNTRIES = [
+  "UAE",
+  "Saudi Arabia",
+  "Qatar",
+  "Kuwait",
+  "Bahrain",
+  "Oman",
+  "United Kingdom",
+  "United States",
+  "India",
+];
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -18,9 +31,10 @@ export default function CheckoutPage() {
   const [line1, setLine1] = useState("");
   const [city, setCity] = useState("");
   const [postalCode, setPostalCode] = useState("");
-  const [country, setCountry] = useState("US");
+  const [country, setCountry] = useState("UAE");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -36,9 +50,9 @@ export default function CheckoutPage() {
     setError(null);
     setSubmitting(true);
     try {
-      await orderApi.create({ fullName, line1, city, postalCode, country });
+      const created = await orderApi.create({ fullName, line1, city, postalCode, country });
+      setConfirmedOrder(created);
       await refreshCart();
-      router.push("/profile");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not place order");
     } finally {
@@ -110,13 +124,18 @@ export default function CheckoutPage() {
               </div>
               <div>
                 <label className="mb-1.5 block text-[10px] tracking-[1px] text-[#77736b]">COUNTRY</label>
-                <input
-                  type="text"
+                <select
                   required
                   value={country}
                   onChange={(e) => setCountry(e.target.value)}
-                  className="w-full border border-[#d4cfc5] bg-transparent px-3 py-3 text-xs outline-none focus:border-[#29281f]"
-                />
+                  className="w-full border border-[#d4cfc5] bg-[#f7f5ef] px-3 py-3 text-xs outline-none focus:border-[#29281f]"
+                >
+                  {COUNTRIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               {error && <p className="text-xs text-[#9b3b2e]">{error}</p>}
@@ -160,6 +179,62 @@ export default function CheckoutPage() {
           </div>
         )}
       </section>
+
+      {confirmedOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#29281f]/45 p-4">
+          <div
+            className="w-full max-w-[460px] border border-[#d9d4c9] bg-[#f7f5ef] p-7 text-[#29281f] shadow-xl"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="order-confirmed-heading"
+          >
+            <p className="mb-2 text-[9px] font-semibold tracking-[1.65px] text-[#53664e]">
+              ORDER CONFIRMED
+            </p>
+            <h2 id="order-confirmed-heading" className="mb-2 font-serif text-3xl font-normal">
+              Thank you for your order.
+            </h2>
+            <p className="mb-5 text-xs text-[#77736b]">
+              Order #{confirmedOrder._id.slice(-6).toUpperCase()} has been placed and is being prepared.
+            </p>
+
+            <div className="mb-6 space-y-2 border-y border-[#e6e2d9] py-4 text-xs">
+              <div className="flex justify-between text-[#77736b]">
+                <span>Items ({confirmedOrder.items.reduce((s, i) => s + i.quantity, 0)})</span>
+                <span>{formatPrice(confirmedOrder.subtotal)}</span>
+              </div>
+              <div className="flex justify-between text-[#77736b]">
+                <span>Shipping</span>
+                <span>
+                  {confirmedOrder.shippingFee === 0
+                    ? "Complimentary"
+                    : formatPrice(confirmedOrder.shippingFee)}
+                </span>
+              </div>
+              <div className="flex justify-between pt-1 font-medium">
+                <span>Total</span>
+                <span>{formatPrice(confirmedOrder.total)}</span>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2.5 sm:flex-row">
+              <Link
+                href={`/orders/${confirmedOrder._id}`}
+                className="flex-1 bg-[#29281f] py-3 text-center text-[11px] text-white hover:bg-[#53664e]"
+              >
+                View order details
+              </Link>
+              <Link
+                href="/shop"
+                className="flex-1 border border-[#29281f] py-3 text-center text-[11px] text-[#29281f] hover:bg-[#eeece4]"
+              >
+                Continue shopping
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
       <SiteFooter />
     </main>
   );

@@ -45,6 +45,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       try {
         const currentUser = await authApi.me();
         if (!active) return;
+        if (currentUser.role === "admin") {
+          setUser(null);
+          setCart(EMPTY_CART);
+          return;
+        }
         setUser(currentUser);
         const currentCart = await cartApi.get();
         if (active) setCart(currentCart);
@@ -65,6 +70,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const login = useCallback(
     async (email: string, password: string) => {
       const loggedInUser = await authApi.login(email, password);
+      if (loggedInUser.role === "admin") {
+        await authApi.logout();
+        throw new Error("Admin accounts must sign in through the Admin Portal.");
+      }
       setUser(loggedInUser);
       await refreshCart();
       return loggedInUser;
