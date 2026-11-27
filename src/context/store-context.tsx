@@ -62,8 +62,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (active) setAuthLoading(false);
       }
     })();
+
+    function handleUnauthorized() {
+      setUser(null);
+      setCart(EMPTY_CART);
+    }
+
+    window.addEventListener("store:unauthorized", handleUnauthorized);
     return () => {
       active = false;
+      window.removeEventListener("store:unauthorized", handleUnauthorized);
     };
   }, []);
 

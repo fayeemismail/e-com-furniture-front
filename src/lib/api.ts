@@ -22,7 +22,29 @@ export class ApiError extends Error {
   }
 }
 
-async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
+let refreshPromise: Promise<boolean> | null = null;
+
+async function tryRefreshToken(): Promise<boolean> {
+  if (typeof window === "undefined") return false;
+  if (!refreshPromise) {
+    refreshPromise = fetch(`${API_BASE}/auth/refresh`, {
+      method: "POST",
+      credentials: "include",
+    })
+      .then((res) => res.ok)
+      .catch(() => false)
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+  return refreshPromise;
+}
+
+async function apiFetch<T>(
+  path: string,
+  options: RequestInit = {},
+  allowRefresh = true
+): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     ...options,
     credentials: "include",
@@ -32,8 +54,25 @@ async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> 
     },
   });
 
+  if (
+    res.status === 401 &&
+    allowRefresh &&
+    typeof window !== "undefined" &&
+    path !== "/auth/login" &&
+    path !== "/auth/register" &&
+    path !== "/auth/refresh"
+  ) {
+    const refreshed = await tryRefreshToken();
+    if (refreshed) {
+      return apiFetch<T>(path, options, false);
+    }
+  }
+
   const payload = await res.json().catch(() => ({}));
   if (!res.ok) {
+    if (res.status === 401 && typeof window !== "undefined" && !path.startsWith("/auth/")) {
+      window.dispatchEvent(new Event("store:unauthorized"));
+    }
     throw new ApiError(payload.error || "Request failed", res.status);
   }
 
